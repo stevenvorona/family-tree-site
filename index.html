@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Family Tree Archive</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --surface-2: #1f2630;
+    --border: #2d3643;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --confirmed: #3fb950;
+    --confirmed-bg: rgba(63, 185, 80, 0.14);
+    --probable: #58a6ff;
+    --probable-bg: rgba(88, 166, 255, 0.14);
+    --lead: #d29922;
+    --lead-bg: rgba(210, 153, 34, 0.16);
+    --gap: #f85149;
+    --gap-bg: rgba(248, 81, 73, 0.14);
+    --radius: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-2: #f0f3f6;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --accent: #0969da;
+      --confirmed: #1a7f37;
+      --confirmed-bg: rgba(26, 127, 55, 0.11);
+      --probable: #0969da;
+      --probable-bg: rgba(9, 105, 218, 0.11);
+      --lead: #9a6700;
+      --lead-bg: rgba(154, 103, 0, 0.12);
+      --gap: #cf222e;
+      --gap-bg: rgba(207, 34, 46, 0.11);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; line-height: 1.5; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select { font-family: inherit; color: inherit; }
+
+  #lock-screen {
+    min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .lock-card {
+    width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px 24px; box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+  }
+  .lock-icon {
+    width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; margin-bottom: 16px; font-size: 20px;
+  }
+  .lock-card h1 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 700; }
+  .lock-card p { margin: 0 0 18px; color: var(--muted); font-size: 0.92rem; }
+  .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .input-row input {
+    flex: 1; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); font-size: 1rem; outline: none;
+  }
+  .input-row input:focus { border-color: var(--accent); }
+  .btn {
+    padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface-2); cursor: pointer; font-weight: 600; font-size: 0.92rem;
+    transition: opacity 0.15s, border-color 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn-primary {
+    width: 100%; background: var(--accent); border-color: var(--accent); color: #fff; padding: 12px;
+  }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .err-msg { color: var(--gap); font-size: 0.88rem; margin-top: 10px; min-height: 1.2em; }
+  .lock-foot { margin-top: 16px; font-size: 0.78rem; color: var(--muted); }
+
+  #app { display: none; min-height: 100dvh; padding-bottom: 48px; }
+  header {
+    position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 16px 0;
+  }
+  .header-top {
+    max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-bottom: 10px;
+  }
+  .header-top h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+  .header-sub { font-size: 0.8rem; color: var(--muted); }
+  .tabs {
+    max-width: 1180px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto; padding: 10px 14px; background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); font-weight: 600; font-size: 0.9rem; cursor: pointer; white-space: nowrap;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .metric {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px;
+  }
+  .metric-val { font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
+  .metric-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; white-space: nowrap;
+  }
+  .badge-Confirmed, .badge-Documented { background: var(--confirmed-bg); color: var(--confirmed); }
+  .badge-Probable, .badge-Plausible { background: var(--probable-bg); color: var(--probable); }
+  .badge-Lead { background: var(--lead-bg); color: var(--lead); }
+  .badge-Gap { background: var(--gap-bg); color: var(--gap); }
+
+  .fan-wrap {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; overflow: hidden; text-align: center;
+  }
+  .fan-wrap svg { width: 100%; max-width: 780px; height: auto; display: block; margin: 0 auto; touch-action: manipulation; }
+  .fan-wedge { cursor: pointer; transition: opacity 0.12s; }
+  .fan-wedge:hover { opacity: 0.85; }
+  .fan-legend {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 10px; font-size: 0.8rem; color: var(--muted);
+  }
+  .fan-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .controls {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px;
+  }
+  .controls input, .controls select {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); font-size: 0.92rem;
+  }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .pill {
+    padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+    font-size: 0.84rem; font-weight: 600; cursor: pointer; color: var(--muted);
+  }
+  .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; cursor: pointer; transition: border-color 0.15s, transform 0.1s;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .card-name { font-weight: 700; font-size: 0.98rem; }
+  .card-cyr { font-size: 0.82rem; color: var(--muted); }
+  .card-meta { font-size: 0.84rem; color: var(--muted); }
+  .card-rel { font-size: 0.85rem; }
+
+  .gen-group { margin-bottom: 22px; }
+  .gen-title {
+    font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted); margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+  }
+  .cluster-banner {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 16px;
+  }
+  .cluster-banner h2 { margin: 0 0 4px; font-size: 1.1rem; }
+  .cluster-banner p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 700; white-space: nowrap; }
+
+  .photo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+  .photo-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+  }
+  .photo-card img { width: 100%; height: 280px; object-fit: cover; display: block; cursor: zoom-in; background: #000; }
+  .photo-body { padding: 14px; }
+  .photo-body h3 { margin: 0 0 6px; font-size: 1rem; }
+  .photo-body p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+
+  .testimony-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; max-width: 860px; margin: 0 auto;
+  }
+  .testimony-content { white-space: pre-wrap; font-size: 0.93rem; line-height: 1.65; }
+  mark { background: rgba(210, 153, 34, 0.35); color: inherit; padding: 0 2px; border-radius: 3px; }
+
+  .info-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 12px;
+  }
+  .info-card h3 { margin: 0 0 6px; font-size: 1rem; }
+  .info-card p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+  #drawer-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.55);
+    justify-content: flex-end; align-items: flex-end;
+  }
+  #drawer-backdrop.open { display: flex; }
+  .drawer {
+    width: 100%; max-width: 520px; max-height: 88dvh; overflow-y: auto;
+    background: var(--surface); border-top-left-radius: 18px; border-top-right-radius: 18px;
+    border: 1px solid var(--border); padding: 20px 18px 32px;
+  }
+  @media (min-width: 720px) {
+    #drawer-backdrop { align-items: stretch; }
+    .drawer { max-height: 100dvh; height: 100dvh; border-radius: 0; border-left: 1px solid var(--border); }
+  }
+  .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+  .drawer-head h2 { margin: 0; font-size: 1.25rem; }
+  .close-btn {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    width: 34px; height: 34px; cursor: pointer; font-size: 1.1rem; flex: 0 0 auto;
+  }
+  .prop-list { display: grid; gap: 10px; }
+  .prop { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .prop-k { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 3px; }
+  .prop-v { font-size: 0.93rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip {
+    padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 0.83rem; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .src-list { margin: 4px 0 0; padding-left: 18px; font-size: 0.88rem; }
+  .src-list li { margin-bottom: 4px; }
+
+  #lightbox {
+    display: none; position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.9);
+    align-items: center; justify-content: center; flex-direction: column; padding: 16px;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 96vw; max-height: 82dvh; border-radius: 8px; }
+  #lightbox p { color: #e6edf3; margin-top: 10px; text-align: center; max-width: 640px; font-size: 0.92rem; }
+</style>
+</head>
+<body>
+
+<div id="lock-screen">
+  <div class="lock-card">
+    <div class="lock-icon" aria-hidden="true">&#128274;</div>
+    <h1>Family Tree Archive</h1>
+    <p>This archive is encrypted end-to-end with AES-256-GCM. Enter the passphrase to decrypt it locally in your browser.</p>
+    <form id="unlock-form" autocomplete="off">
+      <div class="input-row">
+        <input id="passphrase" type="password" placeholder="Enter passphrase" required autocomplete="current-password" autofocus>
+        <button type="button" id="toggle-pw" class="btn" title="Show or hide passphrase">Show</button>
+      </div>
+      <button type="submit" id="unlock-btn" class="btn btn-primary">Unlock Archive</button>
+      <div id="lock-err" class="err-msg" role="alert"></div>
+    </form>
+    <div class="lock-foot">Decryption happens entirely on your device using WebCrypto. No passphrase or plaintext is ever sent over the network.</div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="header-top">
+      <div>
+        <h1 id="app-title">Family Tree</h1>
+        <div id="app-sub" class="header-sub"></div>
+      </div>
+      <button id="lock-btn" class="btn">Lock</button>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-view="fan">Fan Chart</button>
+      <button class="tab" data-view="clusters">Tree &amp; Clusters</button>
+      <button class="tab" data-view="directory">Directory</button>
+      <button class="tab" data-view="photos">Photos</button>
+      <button class="tab" data-view="testimony">Testimony</button>
+      <button class="tab" data-view="research">Research &amp; Sources</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="metrics" class="metrics"></div>
+
+    <section id="view-fan" class="view active">
+      <div class="fan-wrap">
+        <div id="fan-svg-host"></div>
+        <div class="fan-legend">
+          <span><i class="dot" style="background:var(--confirmed)"></i> Confirmed</span>
+          <span><i class="dot" style="background:var(--probable)"></i> Probable (dashed)</span>
+          <span><i class="dot" style="background:var(--lead)"></i> Lead (dotted)</span>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <label for="fan-select" style="display:block;font-size:0.84rem;color:var(--muted);margin-bottom:6px;">Quick inspect any person:</label>
+        <select id="fan-select" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-size:0.94rem;"></select>
+      </div>
+    </section>
+
+    <section id="view-clusters" class="view">
+      <div id="cluster-pills" class="pills"></div>
+      <div id="cluster-body"></div>
+    </section>
+
+    <section id="view-directory" class="view">
+      <div class="controls">
+        <input id="dir-search" type="search" placeholder="Search name, Cyrillic, place, notes...">
+        <select id="dir-cluster"><option value="">All clusters</option></select>
+        <select id="dir-badge">
+          <option value="">All statuses</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Probable">Probable</option>
+          <option value="Lead">Lead</option>
+        </select>
+        <select id="dir-gen"><option value="">All generations</option></select>
+        <select id="dir-place"><option value="">All places</option></select>
+      </div>
+      <div id="dir-count" style="font-size:0.85rem;color:var(--muted);margin-bottom:10px;"></div>
+      <div id="dir-cards" class="cards"></div>
+    </section>
+
+    <section id="view-photos" class="view">
+      <div id="photo-grid" class="photo-grid"></div>
+    </section>
+
+    <section id="view-testimony" class="view">
+      <div class="testimony-box">
+        <h2 id="test-title" style="margin-top:0;"></h2>
+        <p id="test-summary" style="color:var(--muted);font-size:0.92rem;"></p>
+        <div class="controls" style="margin-top:12px;">
+          <input id="test-search" type="search" placeholder="Search transcript...">
+        </div>
+        <div id="test-hits" style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;"></div>
+        <div id="test-body" class="testimony-content"></div>
+      </div>
+    </section>
+
+    <section id="view-research" class="view">
+      <div id="research-body"></div>
+    </section>
+  </main>
+</div>
+
+<div id="drawer-backdrop">
+  <div class="drawer" role="dialog" aria-modal="true">
+    <div class="drawer-head">
+      <div>
+        <h2 id="d-name"></h2>
+        <div id="d-cyr" class="card-cyr"></div>
+      </div>
+      <button id="d-close" class="close-btn" aria-label="Close">&times;</button>
+    </div>
+    <div id="d-body" class="prop-list"></div>
+  </div>
+</div>
+
+<div id="lightbox">
+  <img id="lb-img" alt="">
+  <p id="lb-cap"></p>
+  <button id="lb-close" class="btn" style="margin-top:12px;">Close</button>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  let DATA = null;
+  let PEOPLE_BY_ID = new Map();
+  let ACTIVE_CLUSTER = "all-main";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function decryptArchive(passphrase) {
+    const res = await fetch("./data.enc.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("Failed to load encrypted archive (" + res.status + ").");
+    const env = await res.json();
+    const enc = new TextEncoder();
+    const keyMat = await crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: b64ToBytes(env.salt), iterations: env.iter, hash: "SHA-256" },
+      keyMat,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["decrypt"]
+    );
+    const plainBuf = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: b64ToBytes(env.iv) },
+      key,
+      b64ToBytes(env.ct)
+    );
+    return JSON.parse(new TextDecoder().decode(plainBuf));
+  }
+
+  $("toggle-pw").addEventListener("click", () => {
+    const inp = $("passphrase");
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    $("toggle-pw").textContent = show ? "Hide" : "Show";
+  });
+
+  $("unlock-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pw = $("passphrase").value.trim();
+    if (!pw) return;
+    $("lock-err").textContent = "";
+    $("unlock-btn").disabled = true;
+    $("unlock-btn").textContent = "Decrypting...";
+    try {
+      DATA = await decryptArchive(pw);
+      PEOPLE_BY_ID = new Map(DATA.people.map(p => [p.id, p]));
+      $("passphrase").value = "";
+      $("lock-screen").style.display = "none";
+      $("app").style.display = "block";
+      initApp();
+    } catch (err) {
+      $("lock-err").textContent = "Incorrect passphrase or corrupted archive.";
+    } finally {
+      $("unlock-btn").disabled = false;
+      $("unlock-btn").textContent = "Unlock Archive";
+    }
+  });
+
+  $("lock-btn").addEventListener("click", () => {
+    DATA = null;
+    PEOPLE_BY_ID.clear();
+    $("app").style.display = "none";
+    $("lock-screen").style.display = "flex";
+    $("passphrase").focus();
+  });
+
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      btn.classList.add("active");
+      $("view-" + btn.dataset.view).classList.add("active");
+    });
+  });
+
+  function initApp() {
+    $("app-title").textContent = DATA.meta.title || "Family Tree";
+    $("app-sub").textContent = DATA.meta.totalPeople + " people & records · Updated " + DATA.meta.generatedAt;
+
+    $("metrics").innerHTML = [
+      { v: DATA.meta.totalPeople, l: "Total entries" },
+      { v: DATA.meta.corePeople, l: "Core tree" },
+      { v: DATA.meta.confirmedCount, l: "Confirmed" },
+      { v: DATA.meta.probableCount, l: "Probable" },
+      { v: DATA.meta.leadCount, l: "Leads" },
+      { v: DATA.clusters.length, l: "Clusters" },
+    ].map(m => '<div class="metric"><div class="metric-val">' + m.v + '</div><div class="metric-lbl">' + m.l + '</div></div>').join("");
+
+    renderFanChart();
+    initFanSelect();
+    initClusters();
+    initDirectory();
+    renderPhotos();
+    initTestimony();
+    renderResearch();
+  }
+
+  function renderFanChart() {
+    const cx = 500, cy = 500;
+    const rings = [0, 74, 162, 246, 326, 404, 480];
+    const parents = DATA.fanChartParents || {};
+    const shortNames = DATA.shortNames || {};
+    const rootPerson = DATA.people.find(p => p.side === "Self") || DATA.people[0];
+    const rootId = rootPerson ? rootPerson.id : "";
+
+    const slotMap = new Map();
+    slotMap.set("0:0", rootId);
+
+    for (let g = 0; g < 5; g++) {
+      const count = 1 << g;
+      for (let i = 0; i < count; i++) {
+        const pid = slotMap.get(g + ":" + i);
+        const pair = pid && parents[pid] ? parents[pid] : [null, null];
+        slotMap.set((g + 1) + ":" + (i * 2), pair[0] || null);
+        slotMap.set((g + 1) + ":" + (i * 2 + 1), pair[1] || null);
+      }
+    }
+
+    const polar = (r, deg) => {
+      const rad = (deg - 90) * Math.PI / 180;
+      return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+    };
+
+    const arcPath = (r1, r2, a1, a2) => {
+      const [x1, y1] = polar(r2, a1);
+      const [x2, y2] = polar(r2, a2);
+      const [x3, y3] = polar(r1, a2);
+      const [x4, y4] = polar(r1, a1);
+      const large = (a2 - a1) > 180 ? 1 : 0;
+      return "M " + x1.toFixed(1) + " " + y1.toFixed(1) +
+        " A " + r2 + " " + r2 + " 0 " + large + " 1 " + x2.toFixed(1) + " " + y2.toFixed(1) +
+        " L " + x3.toFixed(1) + " " + y3.toFixed(1) +
+        " A " + r1 + " " + r1 + " 0 " + large + " 0 " + x4.toFixed(1) + " " + y4.toFixed(1) + " Z";
+    };
+
+    let svg = '<svg viewBox="0 0 1000 1000" role="img" aria-label="6-generation ancestor fan chart">';
+    for (let g = 1; g <= 5; g++) {
+      const n = 1 << g;
+      const span = 360 / n;
+      const r1 = rings[g], r2 = rings[g + 1];
+      for (let i = 0; i < n; i++) {
+        const pid = slotMap.get(g + ":" + i);
+        const p = pid ? PEOPLE_BY_ID.get(pid) : null;
+        const a1 = (i < n / 2) ? (180 + i * span) : ((i - n / 2) * span);
+        const a2 = a1 + span;
+        const mid = (a1 + a2) / 2;
+        const midR = (r1 + r2) / 2;
+
+        let fill = "var(--surface-2)", stroke = "var(--border)", dash = "";
+        if (p) {
+          if (p.badge === "Confirmed") { fill = "var(--confirmed-bg)"; stroke = "var(--confirmed)"; }
+          else if (p.badge === "Probable") { fill = "var(--probable-bg)"; stroke = "var(--probable)"; dash = "6,4"; }
+          else { fill = "var(--lead-bg)"; stroke = "var(--lead)"; dash = "2,3"; }
+        }
+        const cls = p ? ' class="fan-wedge" data-pid="' + esc(p.id) + '"' : "";
+        svg += '<g' + cls + '>';
+        svg += '<path d="' + arcPath(r1, r2, a1, a2) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (p ? 1.6 : 0.7) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' />';
+        if (p) {
+          const [tx, ty] = polar(midR, mid);
+          let rot = mid;
+          if (rot > 90 && rot < 270) rot += 180;
+          const label = shortNames[p.id] || p.name.split(" (")[0];
+          const fs = g <= 2 ? 14 : g === 3 ? 12 : g === 4 ? 10.5 : 9;
+          svg += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + fs + '" font-weight="600" fill="var(--text)" transform="rotate(' + rot.toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')">' + esc(label.slice(0, g >= 5 ? 16 : 22)) + '</text>';
+        }
+        svg += '</g>';
+      }
+    }
+
+    svg += '<g class="fan-wedge" data-pid="' + esc(rootId) + '">';
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rings[1] + '" fill="var(--confirmed-bg)" stroke="var(--confirmed)" stroke-width="2.5" />';
+    svg += '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" dominant-baseline="middle" font-size="16" font-weight="700" fill="var(--text)">' + esc(shortNames[rootId] || (rootPerson ? rootPerson.name : "Self")) + '</text>';
+    svg += '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="11" fill="var(--muted)">Center · Tap any wedge</text>';
+    svg += '</g>';
+    svg += '</svg>';
+
+    $("fan-svg-host").innerHTML = svg;
+    $("fan-svg-host").querySelectorAll("[data-pid]").forEach(el => {
+      el.addEventListener("click", () => openDrawer(el.getAttribute("data-pid")));
+    });
+  }
+
+  function initFanSelect() {
+    const sel = $("fan-select");
+    sel.innerHTML = '<option value="">Choose a person to inspect...</option>' +
+      DATA.people.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.relation ? ' — ' + esc(p.relation) : '') + '</option>').join("");
+    sel.addEventListener("change", () => {
+      if (sel.value) openDrawer(sel.value);
+    });
+  }
+
+  function initClusters() {
+    const pills = [
+      { id: "all-main", label: "All Main Lineage (" + DATA.people.filter(p => p.inMainTree).length + ")" },
+      ...DATA.clusters.filter(c => c.id !== "main-self").map(c => {
+        const cnt = DATA.people.filter(p => p.cluster === c.id).length;
+        return { id: c.id, label: c.name + " (" + cnt + ")" };
+      }),
+    ];
+    $("cluster-pills").innerHTML = pills.map(p =>
+      '<button class="pill' + (p.id === ACTIVE_CLUSTER ? ' active' : '') + '" data-cid="' + esc(p.id) + '">' + esc(p.label) + '</button>'
+    ).join("");
+    $("cluster-pills").querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        ACTIVE_CLUSTER = btn.dataset.cid;
+        $("cluster-pills").querySelectorAll(".pill").forEach(b => b.classList.toggle("active", b.dataset.cid === ACTIVE_CLUSTER));
+        renderClusterView();
+      });
+    });
+    renderClusterView();
+  }
+
+  function personCardHtml(p) {
+    return '<div class="card" data-pid="' + esc(p.id) + '">' +
+      '<div class="card-head"><div><div class="card-name">' + esc(p.name) + '</div>' +
+      (p.cyrillic ? '<div class="card-cyr">' + esc(p.cyrillic) + '</div>' : '') +
+      '</div><span class="badge badge-' + esc(p.badge) + '">' + esc(p.badge) + '</span></div>' +
+      (p.relation ? '<div class="card-rel">' + esc(p.relation) + '</div>' : '') +
+      '<div class="card-meta">' + [p.years, p.place].filter(Boolean).map(esc).join(" · ") + '</div>' +
+      '</div>';
+  }
+
+  function bindCardClicks(container) {
+    container.querySelectorAll("[data-pid]").forEach(el => {
+      el.addEventListener("click", () => openDrawer(el.getAttribute("data-pid")));
+    });
+  }
+
+  function renderClusterView() {
+    const host = $("cluster-body");
+    if (ACTIVE_CLUSTER === "historical-line-a" || ACTIVE_CLUSTER === "historical-line-b") {
+      const meta = DATA.clusters.find(c => c.id === ACTIVE_CLUSTER);
+      const line = ACTIVE_CLUSTER === "historical-line-a" ? DATA.descentLineA : DATA.descentLineB;
+      let html = '<div class="cluster-banner"><h2>' + esc(meta.name) + '</h2><p>' + esc(meta.description) + '</p></div>';
+      html += '<div class="table-wrap"><table><thead><tr><th>Stage</th><th>Person / Group</th><th>Dates</th><th>Status</th><th>Evidence &amp; Link</th><th>Sources</th></tr></thead><tbody>';
+      for (const r of line.rows) {
+        const srcs = (r.src || []).map(([lbl, url]) => url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(lbl) + '</a>' : esc(lbl)).join("<br>");
+        html += '<tr><td><strong>' + esc(r.stage) + '</strong></td><td>' + esc(r.person) + '</td><td>' + esc(r.dates) + '</td><td><span class="badge badge-' + esc(r.status) + '">' + esc(r.status) + '</span></td><td>' + esc(r.link) + '</td><td>' + srcs + '</td></tr>';
+      }
+      html += '</tbody></table></div>';
+      host.innerHTML = html;
+      return;
+    }
+
+    let list, title, desc;
+    if (ACTIVE_CLUSTER === "all-main") {
+      list = DATA.people.filter(p => p.inMainTree);
+      title = "Main Lineage (Connected Tree)";
+      desc = "Grouped by generation from center (Gen 0) back to the earliest documented ancestors (Gen 7). Click any person to inspect parents, children, and primary sources.";
+    } else {
+      const meta = DATA.clusters.find(c => c.id === ACTIVE_CLUSTER);
+      list = DATA.people.filter(p => p.cluster === ACTIVE_CLUSTER);
+      title = meta ? meta.name : ACTIVE_CLUSTER;
+      desc = meta ? meta.description : "";
+    }
+
+    const byGen = new Map();
+    for (const p of list) {
+      const g = p.gen || "Unassigned";
+      if (!byGen.has(g)) byGen.set(g, []);
+      byGen.get(g).push(p);
+    }
+    const genKeys = [...byGen.keys()].sort((a, b) => {
+      const na = parseInt(a.replace(/\D/g, ""), 10);
+      const nb = parseInt(b.replace(/\D/g, ""), 10);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      if (!isNaN(na)) return -1;
+      if (!isNaN(nb)) return 1;
+      return a.localeCompare(b);
+    });
+
+    let html = '<div class="cluster-banner"><h2>' + esc(title) + '</h2><p>' + esc(desc) + '</p></div>';
+    for (const g of genKeys) {
+      html += '<div class="gen-group"><h3 class="gen-title">' + esc(g) + ' (' + byGen.get(g).length + ')</h3><div class="cards">' +
+        byGen.get(g).map(personCardHtml).join("") + '</div></div>';
+    }
+    host.innerHTML = html;
+    bindCardClicks(host);
+  }
+
+  function initDirectory() {
+    const cSel = $("dir-cluster");
+    cSel.innerHTML = '<option value="">All clusters</option>' +
+      DATA.clusters.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join("");
+
+    const gens = [...new Set(DATA.people.map(p => p.gen).filter(Boolean))].sort();
+    $("dir-gen").innerHTML = '<option value="">All generations</option>' +
+      gens.map(g => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join("");
+
+    // Derive top place tokens dynamically from decrypted data
+    const freq = new Map();
+    for (const p of DATA.people) {
+      if (!p.place) continue;
+      for (const part of p.place.split(/[;,/()]+/)) {
+        const tok = part.trim();
+        if (tok.length >= 3 && tok.length <= 28) freq.set(tok, (freq.get(tok) || 0) + 1);
+      }
+    }
+    const topPlaces = [...freq.entries()].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k]) => k);
+    $("dir-place").innerHTML = '<option value="">All places</option>' +
+      topPlaces.map(pl => '<option value="' + esc(pl) + '">' + esc(pl) + '</option>').join("");
+
+    ["dir-search", "dir-cluster", "dir-badge", "dir-gen", "dir-place"].forEach(id => {
+      $(id).addEventListener("input", renderDirectory);
+      $(id).addEventListener("change", renderDirectory);
+    });
+    renderDirectory();
+  }
+
+  function renderDirectory() {
+    const q = $("dir-search").value.trim().toLowerCase();
+    const cl = $("dir-cluster").value;
+    const bd = $("dir-badge").value;
+    const gn = $("dir-gen").value;
+    const pl = $("dir-place").value.toLowerCase();
+
+    const matches = DATA.people.filter(p => {
+      if (cl && p.cluster !== cl) return false;
+      if (bd && p.badge !== bd) return false;
+      if (gn && p.gen !== gn) return false;
+      if (pl && !(p.place || "").toLowerCase().includes(pl)) return false;
+      if (q) {
+        const hay = [p.name, p.cyrillic, p.relation, p.place, p.notes, p.occupation, p.years].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    $("dir-count").textContent = "Showing " + matches.length + " of " + DATA.people.length + " entries";
+    const host = $("dir-cards");
+    host.innerHTML = matches.map(personCardHtml).join("");
+    bindCardClicks(host);
+  }
+
+  function renderPhotos() {
+    const host = $("photo-grid");
+    host.innerHTML = (DATA.photos || []).map((ph, i) =>
+      '<div class="photo-card">' +
+      '<img src="' + ph.dataUrl + '" alt="' + esc(ph.title) + '" data-pidx="' + i + '">' +
+      '<div class="photo-body"><h3>' + esc(ph.title) + '</h3><p>' + esc(ph.caption) + '</p></div></div>'
+    ).join("");
+    host.querySelectorAll("img").forEach(img => {
+      img.addEventListener("click", () => {
+        const ph = DATA.photos[parseInt(img.dataset.pidx, 10)];
+        $("lb-img").src = ph.dataUrl;
+        $("lb-cap").textContent = ph.title + " — " + ph.caption;
+        $("lightbox").classList.add("open");
+      });
+    });
+  }
+  $("lb-close").addEventListener("click", () => $("lightbox").classList.remove("open"));
+  $("lightbox").addEventListener("click", (e) => { if (e.target === $("lightbox")) $("lightbox").classList.remove("open"); });
+
+  function initTestimony() {
+    $("test-title").textContent = DATA.testimony.title;
+    $("test-summary").textContent = DATA.testimony.summary;
+    $("test-search").addEventListener("input", renderTestimony);
+    renderTestimony();
+  }
+
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&");
+  }
+
+  function renderTestimony() {
+    const q = $("test-search").value.trim();
+    const raw = DATA.testimony.markdown || "";
+    if (!q) {
+      $("test-hits").textContent = "";
+      $("test-body").textContent = raw;
+      return;
+    }
+    const re = new RegExp(escapeRegex(q), "gi");
+    let count = 0;
+    const escaped = esc(raw).replace(re, (m) => { count++; return "<mark>" + m + "</mark>"; });
+    $("test-hits").textContent = count + " match" + (count === 1 ? "" : "es") + ' for "' + q + '"';
+    $("test-body").innerHTML = escaped;
+  }
+
+  function renderResearch() {
+    let html = "<h2>Brick Walls &amp; Next Moves</h2>";
+    for (const w of DATA.brickWalls || []) {
+      html += '<div class="info-card"><h3>' + esc(w.title) + (w.status && w.status.label ? ' <span class="badge badge-Lead">' + esc(w.status.label) + '</span>' : '') + '</h3><p>' + esc(w.detail) + '</p></div>';
+    }
+    html += '<h2 style="margin-top:24px;">Related Surname Clusters</h2><div class="table-wrap"><table><thead><tr><th>Cluster</th><th>Members</th><th>Basis</th><th>Status</th></tr></thead><tbody>';
+    for (const cl of DATA.surnameClusters || []) {
+      html += '<tr><td><strong>' + esc(cl[0]) + '</strong></td><td>' + esc(cl[1]) + '</td><td>' + esc(cl[2]) + '</td><td>' + esc(cl[3]) + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+    html += '<h2 style="margin-top:24px;">Primary Sources &amp; Databases</h2><div class="cards">';
+    for (const s of DATA.sources || []) {
+      html += '<a class="card" href="' + esc(s.href) + '" target="_blank" rel="noopener"><div class="card-name">' + esc(s.title) + '</div><div class="card-meta">' + esc(s.site) + ' &rarr;</div></a>';
+    }
+    html += '</div>';
+    $("research-body").innerHTML = html;
+  }
+
+  function chipHtml(id) {
+    const p = PEOPLE_BY_ID.get(id);
+    if (!p) return "";
+    return '<button class="chip" data-jump="' + esc(p.id) + '">' + esc(p.name) + '</button>';
+  }
+
+  function openDrawer(id) {
+    const p = PEOPLE_BY_ID.get(id);
+    if (!p) return;
+    $("d-name").textContent = p.name;
+    $("d-cyr").textContent = p.cyrillic || "";
+
+    const rows = [
+      { k: "Status", v: '<span class="badge badge-' + esc(p.badge) + '">' + esc(p.badge) + '</span>' + (p.gen ? ' &middot; ' + esc(p.gen) : '') },
+      p.relation ? { k: "Relationship", v: esc(p.relation) } : null,
+      p.side ? { k: "Line / Branch", v: esc(p.side) } : null,
+      p.years ? { k: "Dates", v: esc(p.years) } : null,
+      p.place ? { k: "Places", v: esc(p.place) } : null,
+      p.occupation && p.occupation !== "Not found" ? { k: "Occupation / Service", v: esc(p.occupation) } : null,
+      p.militaryService ? { k: "Military Service", v: esc(p.militaryService) } : null,
+      p.parents && p.parents.length ? { k: "Parents", v: '<div class="chips">' + p.parents.map(chipHtml).join("") + '</div>' } : null,
+      p.spouses && p.spouses.length ? { k: "Spouses", v: '<div class="chips">' + p.spouses.map(chipHtml).join("") + '</div>' } : null,
+      p.children && p.children.length ? { k: "Children", v: '<div class="chips">' + p.children.map(chipHtml).join("") + '</div>' } : null,
+      p.notes ? { k: "Notes", v: esc(p.notes) } : null,
+      p.sources && p.sources.length ? {
+        k: "Sources",
+        v: '<ul class="src-list">' + p.sources.map(s =>
+          '<li>' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label || s.url) + '</a>' : esc(s.label)) + '</li>'
+        ).join("") + '</ul>'
+      } : null,
+    ].filter(Boolean);
+
+    $("d-body").innerHTML = rows.map(r => '<div class="prop"><div class="prop-k">' + r.k + '</div><div class="prop-v">' + r.v + '</div></div>').join("");
+    $("d-body").querySelectorAll("[data-jump]").forEach(btn => {
+      btn.addEventListener("click", () => openDrawer(btn.dataset.jump));
+    });
+    $("drawer-backdrop").classList.add("open");
+  }
+
+  $("d-close").addEventListener("click", () => $("drawer-backdrop").classList.remove("open"));
+  $("drawer-backdrop").addEventListener("click", (e) => {
+    if (e.target === $("drawer-backdrop")) $("drawer-backdrop").classList.remove("open");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      $("drawer-backdrop").classList.remove("open");
+      $("lightbox").classList.remove("open");
+    }
+  });
+})();
+</script>
+</body>
+</html>
